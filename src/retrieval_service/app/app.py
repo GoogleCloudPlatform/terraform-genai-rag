@@ -14,19 +14,62 @@
 
 from contextlib import asynccontextmanager
 from ipaddress import IPv4Address, IPv6Address
-from typing import Optional
+from typing import List, Optional
 import os
 
 import yaml
 from fastapi import FastAPI
-from langchain_google_vertexai import VertexAIEmbeddings
+from google import genai
+from google.genai import types
+from langchain_core.embeddings import Embeddings
 from pydantic import BaseModel
 
 import datastore
 
 from .routes import routes
 
-EMBEDDING_MODEL_NAME = "text-embedding-004"
+EMBEDDING_MODEL_NAME = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-001")
+EMBEDDING_DIMENSIONS = int(os.environ.get("EMBEDDING_DIMENSIONS", "768"))
+GEMINI_LOCATION = os.environ.get("GEMINI_LOCATION", "global")
+
+
+class GenAIEmbeddings(Embeddings):
+    """LangChain Embeddings wrapper around google-genai on Vertex AI (output_dimensionality=768)."""
+
+    def __init__(
+        self,
+        model_name: str = EMBEDDING_MODEL_NAME,
+        output_dimensionality: int = EMBEDDING_DIMENSIONS,
+        location: str = GEMINI_LOCATION,
+    ) -> None:
+        self.model_name = model_name
+        self.output_dimensionality = output_dimensionality
+        self.location = location
+
+    def embed_query(self, text: str) -> List[float]:
+        client = genai.Client(vertexai=True, location=self.location)
+        resp = client.models.embed_content(
+            model=self.model_name,
+            contents=text,
+            config=types.EmbedContentConfig(
+                output_dimensionality=self.output_dimensionality
+            ),
+        )
+        return list(resp.embeddings[0].values)
+
+    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+        client = genai.Client(vertexai=True, location=self.location)
+        resp = client.models.embed_content(
+            model=self.model_name,
+            contents=texts,
+            config=types.EmbedContentConfig(
+                output_dimensionality=self.output_dimensionality
+            ),
+        )
+        return [list(e.values) for e in resp.embeddings]
+
+
+VertexAIEmbeddings = GenAIEmbeddings
 
 
 class AppConfig(BaseModel):

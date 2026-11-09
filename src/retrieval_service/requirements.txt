@@ -10,3 +10,4 @@ pydantic==2.9.2
 uvicorn[standard]==0.32.0
 cloud-sql-python-connector[asyncpg]==1.13.0
 sqlalchemy==2.0.36
+google-genai==1.46.0

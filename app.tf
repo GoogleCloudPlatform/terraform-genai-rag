@@ -94,6 +94,18 @@ resource "google_cloud_run_v2_service" "retrieval_service" {
         value = google_sql_user.service[0].name
       }
       env {
+        name  = "GEMINI_LOCATION"
+        value = "global"
+      }
+      env {
+        name  = "EMBEDDING_MODEL"
+        value = "gemini-embedding-001"
+      }
+      env {
+        name  = "EMBEDDING_DIMENSIONS"
+        value = "768"
+      }
+      env {
         name = "DB_PASSWORD"
         value_source {
           secret_key_ref {
@@ -143,6 +155,14 @@ resource "google_cloud_run_v2_service" "frontend_service" {
       env {
         name  = "DEBUG"
         value = "False"
+      }
+      env {
+        name  = "GEMINI_MODEL"
+        value = "gemini-3.8-flash"
+      }
+      env {
+        name  = "GEMINI_LOCATION"
+        value = "global"
       }
     }
   }

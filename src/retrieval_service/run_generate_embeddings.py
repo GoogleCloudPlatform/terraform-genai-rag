@@ -15,10 +15,8 @@
 import asyncio
 import csv
 
-from langchain_google_vertexai import VertexAIEmbeddings
-
 import models
-from app import EMBEDDING_MODEL_NAME
+from app import EMBEDDING_MODEL_NAME, VertexAIEmbeddings
 
 
 async def main() -> None:

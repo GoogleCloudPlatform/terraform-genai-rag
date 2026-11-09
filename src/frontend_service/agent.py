@@ -14,18 +14,54 @@
 
 import os
 from datetime import date
-from typing import Dict
+from typing import Any, Dict, List, Optional
 
 import aiohttp
+from google import genai
+from google.genai import types
 from langchain.agents import AgentType, initialize_agent
 from langchain.agents.agent import AgentExecutor
 from langchain.globals import set_verbose  # type: ignore
 from langchain.memory import ChatMessageHistory, ConversationBufferMemory
 from langchain.prompts.chat import ChatPromptTemplate
 from langchain_core import messages
-from langchain_google_vertexai import VertexAI
+from langchain_core.language_models.llms import LLM
 
 from tools import initialize_tools
+
+GEMINI_MODEL_NAME = os.getenv("GEMINI_MODEL", default="gemini-3.8-flash")
+GEMINI_LOCATION = os.getenv("GEMINI_LOCATION", default="global")
+
+
+class GenAIVertexLLM(LLM):
+    """LangChain LLM wrapper around the unified google-genai SDK on Vertex AI."""
+
+    model_name: str = GEMINI_MODEL_NAME
+    location: str = GEMINI_LOCATION
+    max_output_tokens: int = 512
+
+    @property
+    def _llm_type(self) -> str:
+        return "google_genai_vertex"
+
+    def _call(
+        self,
+        prompt: str,
+        stop: Optional[List[str]] = None,
+        run_manager: Optional[Any] = None,
+        **kwargs: Any,
+    ) -> str:
+        client = genai.Client(vertexai=True, location=self.location)
+        config = types.GenerateContentConfig(
+            max_output_tokens=self.max_output_tokens,
+            stop_sequences=stop,
+        )
+        response = client.models.generate_content(
+            model=self.model_name,
+            contents=prompt,
+            config=config,
+        )
+        return response.text or ""
 
 set_verbose(bool(os.getenv("DEBUG", default=False)))
 
@@ -76,7 +112,11 @@ async def create_client_session() -> aiohttp.ClientSession:
 async def init_agent(history: list[messages.BaseMessage]) -> UserAgent:
     """Load an agent executor with tools and LLM"""
     print("Initializing agent..")
-    llm = VertexAI(max_output_tokens=512, model_name="gemini-pro")
+    llm = GenAIVertexLLM(
+        max_output_tokens=512,
+        model_name=GEMINI_MODEL_NAME,
+        location=GEMINI_LOCATION,
+    )
     memory = ConversationBufferMemory(
         chat_memory=ChatMessageHistory(messages=history),
         memory_key="chat_history",

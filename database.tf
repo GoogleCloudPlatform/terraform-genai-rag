@@ -21,7 +21,7 @@ resource "google_sql_database_instance" "main" {
   count = var.database_type == "postgresql" ? 1 : 0
 
   name             = "genai-rag-db-${random_id.id.hex}"
-  database_version = "POSTGRES_15"
+  database_version = "POSTGRES_18"
   region           = var.region
   project          = module.project-services.project_id
 
