@@ -28,13 +28,15 @@ import datastore
 
 from .routes import routes
 
-EMBEDDING_MODEL_NAME = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-001")
+EMBEDDING_MODEL_NAME = os.environ.get(
+    "EMBEDDING_MODEL", "gemini-embedding-001"
+)
 EMBEDDING_DIMENSIONS = int(os.environ.get("EMBEDDING_DIMENSIONS", "768"))
 GEMINI_LOCATION = os.environ.get("GEMINI_LOCATION", "global")
 
 
 class GenAIEmbeddings(Embeddings):
-    """LangChain Embeddings wrapper around google-genai on Vertex AI (output_dimensionality=768)."""
+    """LangChain Embeddings wrapper for google-genai on Vertex AI."""
 
     def __init__(
         self,
@@ -99,7 +101,9 @@ def parse_config(path: str) -> AppConfig:
 def gen_init(cfg: AppConfig):
     async def initialize_datastore(app: FastAPI):
         app.state.datastore = await datastore.create(cfg.datastore)
-        app.state.embed_service = VertexAIEmbeddings(model_name=EMBEDDING_MODEL_NAME)
+        app.state.embed_service = VertexAIEmbeddings(
+            model_name=EMBEDDING_MODEL_NAME
+        )
         yield
         await app.state.datastore.close()
 

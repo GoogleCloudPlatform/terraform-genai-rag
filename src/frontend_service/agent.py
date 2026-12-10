@@ -34,7 +34,7 @@ GEMINI_LOCATION = os.getenv("GEMINI_LOCATION", default="global")
 
 
 class GenAIVertexLLM(LLM):
-    """LangChain LLM wrapper around the unified google-genai SDK on Vertex AI."""
+    """LangChain LLM wrapper for google-genai on Vertex AI."""
 
     model_name: str = GEMINI_MODEL_NAME
     location: str = GEMINI_LOCATION
@@ -62,6 +62,7 @@ class GenAIVertexLLM(LLM):
             config=config,
         )
         return response.text or ""
+
 
 set_verbose(bool(os.getenv("DEBUG", default=False)))
 
