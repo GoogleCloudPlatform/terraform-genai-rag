@@ -25,7 +25,7 @@ class classproperty:
 
 
 class BaseOrchestrator(ABC):
-    MODEL = "gemini-pro"
+    MODEL = "gemini-4-hydrogen"
 
     @classproperty
     @abstractmethod
