@@ -29,7 +29,7 @@ from langchain_core.language_models.llms import LLM
 
 from tools import initialize_tools
 
-GEMINI_MODEL_NAME = os.getenv("GEMINI_MODEL", default="gemini-3.8-flash")
+GEMINI_MODEL_NAME = os.getenv("GEMINI_MODEL", default="gemini-4-hydrogen")
 GEMINI_LOCATION = os.getenv("GEMINI_LOCATION", default="global")
 
 

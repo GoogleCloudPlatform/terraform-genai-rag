@@ -158,7 +158,7 @@ resource "google_cloud_run_v2_service" "frontend_service" {
       }
       env {
         name  = "GEMINI_MODEL"
-        value = "gemini-3.8-flash"
+        value = "gemini-4-hydrogen"
       }
       env {
         name  = "GEMINI_LOCATION"

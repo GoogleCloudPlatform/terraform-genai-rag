@@ -26,6 +26,7 @@ resource "google_sql_database_instance" "main" {
   project          = module.project-services.project_id
 
   settings {
+    edition                      = "ENTERPRISE"
     tier                         = "db-custom-1-3840" # 1 CPU, 3.75GB Memory
     disk_autoresize              = true
     disk_autoresize_limit        = 0
