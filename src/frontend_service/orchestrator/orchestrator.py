@@ -12,8 +12,49 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any, List, Optional
+
+from google import genai
+from google.genai import types
+from langchain_core.language_models.llms import LLM
+
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", default="gemini-4-hydrogen")
+GEMINI_LOCATION = os.getenv("GEMINI_LOCATION", default="global")
+
+
+class GenAIVertexLLM(LLM):
+    """LangChain LLM wrapper for google-genai on Vertex AI."""
+
+    model_name: str = GEMINI_MODEL
+    location: str = GEMINI_LOCATION
+    max_output_tokens: int = 512
+    temperature: float = 0.0
+
+    @property
+    def _llm_type(self) -> str:
+        return "google_genai_vertex"
+
+    def _call(
+        self,
+        prompt: str,
+        stop: Optional[List[str]] = None,
+        run_manager: Optional[Any] = None,
+        **kwargs: Any,
+    ) -> str:
+        client = genai.Client(vertexai=True, location=self.location)
+        config = types.GenerateContentConfig(
+            max_output_tokens=self.max_output_tokens,
+            temperature=self.temperature,
+            stop_sequences=stop,
+        )
+        response = client.models.generate_content(
+            model=self.model_name,
+            contents=prompt,
+            config=config,
+        )
+        return response.text or ""
 
 
 class classproperty:
@@ -25,7 +66,7 @@ class classproperty:
 
 
 class BaseOrchestrator(ABC):
-    MODEL = "gemini-pro"
+    MODEL = GEMINI_MODEL
 
     @classproperty
     @abstractmethod

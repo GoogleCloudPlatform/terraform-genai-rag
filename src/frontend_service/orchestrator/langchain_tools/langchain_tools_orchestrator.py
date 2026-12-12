@@ -28,10 +28,9 @@ from langchain.prompts.chat import ChatPromptTemplate
 from langchain.tools import StructuredTool
 from langchain_community.chat_message_histories import ChatMessageHistory
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
-from langchain_google_vertexai import VertexAI
 from pytz import timezone
 
-from ..orchestrator import BaseOrchestrator, classproperty
+from ..orchestrator import BaseOrchestrator, GenAIVertexLLM, classproperty
 from .tools import (
     get_confirmation_needing_tools,
     initialize_tools,
@@ -69,7 +68,9 @@ class UserAgent:
         prompt: ChatPromptTemplate,
         model: str,
     ) -> "UserAgent":
-        llm = VertexAI(max_output_tokens=512, model_name=model, temperature=0.0)
+        llm = GenAIVertexLLM(
+            max_output_tokens=512, model_name=model, temperature=0.0
+        )
         memory = ConversationBufferMemory(
             chat_memory=ChatMessageHistory(messages=history),
             memory_key="chat_history",

@@ -15,13 +15,12 @@
 import time
 
 import pandas as pd
-from langchain_google_vertexai import VertexAIEmbeddings
 from langchain_text_splitters import (
     MarkdownHeaderTextSplitter,
     RecursiveCharacterTextSplitter,
 )
 
-from app import EMBEDDING_MODEL_NAME
+from app import EMBEDDING_MODEL_NAME, VertexAIEmbeddings
 
 
 def main() -> None:
