@@ -125,6 +125,10 @@ resource "google_cloud_run_v2_service" "retrieval_service" {
     }
 
   }
+
+  lifecycle {
+    ignore_changes = [scaling]
+  }
 }
 
 # Deploys a service to be used for the frontend
@@ -165,6 +169,10 @@ resource "google_cloud_run_v2_service" "frontend_service" {
         value = "global"
       }
     }
+  }
+
+  lifecycle {
+    ignore_changes = [scaling]
   }
 }
 
