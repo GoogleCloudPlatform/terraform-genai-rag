@@ -20,16 +20,11 @@ from typing import Any, Dict, List, Optional
 
 from aiohttp import ClientSession, TCPConnector
 from fastapi import HTTPException
-from google.protobuf.json_format import MessageToDict  # type: ignore
+from google import genai
+from google.genai import types
 from pytz import timezone
-from vertexai.preview.generative_models import (  # type: ignore
-    Content,
-    GenerationConfig,
-    GenerativeModel,
-    Part,
-)
 
-from ..orchestrator import BaseOrchestrator, classproperty
+from ..orchestrator import BaseOrchestrator, GEMINI_LOCATION, classproperty
 from .functions import (
     BASE_URL,
     assistant_tool,
@@ -48,32 +43,42 @@ BASE_HISTORY = {
 
 class UserModel:
     client: ClientSession
-    model: GenerativeModel
-    history: List[Content]
+    genai_client: genai.Client
+    model_name: str
+    tools: List[types.Tool]
+    history: List[types.Content]
 
-    def __init__(self, client: ClientSession, model: GenerativeModel):
+    def __init__(
+        self,
+        client: ClientSession,
+        genai_client: genai.Client,
+        model_name: str,
+        tools: List[types.Tool],
+    ):
         self.client = client
-        self.model = model
+        self.genai_client = genai_client
+        self.model_name = model_name
+        self.tools = tools
         self.history = []
 
     @classmethod
     def initialize_model(cls, client: ClientSession, model: str) -> "UserModel":
-        model = GenerativeModel(model, tools=[assistant_tool()])
-        return UserModel(client, model)
+        genai_client = genai.Client(vertexai=True, location=GEMINI_LOCATION)
+        return UserModel(client, genai_client, model, [assistant_tool()])
 
     async def close(self):
         await self.client.close()
 
     async def invoke(self, input_prompt: str) -> Dict[str, Any]:
         prompt = self.get_prompt()
-        user_prompt_content = Content(
+        user_prompt_content = types.Content(
             role="user",
             parts=[
-                Part.from_text(prompt + input_prompt),
+                types.Part.from_text(text=prompt + input_prompt),
             ],
         )
         self.history.append(user_prompt_content)
-        model_response = await self.request_model(user_prompt_content)
+        model_response = await self.request_model(self.history)
         self.debug_log(f"Prompt:\n{prompt}\n\nQuestion: {input_prompt}.")
         self.debug_log(f"\nFunction call response:\n{model_response}")
         response_function_call_content = model_response.candidates[0].content
@@ -81,9 +86,12 @@ class UserModel:
         confirmation = None
 
         # implement multi turn chat with while loop
-        while "function_call" in part_response._raw_part:
+        while part_response.function_call:
             self.history.append(response_function_call_content)
-            function_call = MessageToDict(part_response.function_call._pb)
+            function_call = {
+                "name": part_response.function_call.name,
+                "args": dict(part_response.function_call.args or {}),
+            }
             function_name = function_call.get("name")
             if function_name in get_confirmation_needing_tools():
                 function_response = self.confirmation_response(
@@ -96,13 +104,14 @@ class UserModel:
             else:
                 function_response = await self.request_function(function_call)
             self.debug_log(f"Function response:\n{function_response}")
-            part = Part.from_function_response(
+            part = types.Part.from_function_response(
                 name=function_call["name"],
                 response={
                     "content": function_response,
                 },
             )
-            content = Content(
+            content = types.Content(
+                role="user",
                 parts=[part],
             )
             self.history.append(content)
@@ -110,12 +119,12 @@ class UserModel:
             response_function_call_content = model_response.candidates[0].content
             part_response = response_function_call_content.parts[0]
 
-        if "text" in part_response._raw_part:
+        if part_response.text:
             model_text = part_response.text
-            model_content = Content(
+            model_content = types.Content(
                 role="model",
                 parts=[
-                    Part.from_text(model_text),
+                    types.Part.from_text(text=model_text),
                 ],
             )
             self.history.append(model_content)
@@ -136,11 +145,17 @@ class UserModel:
         if DEBUG:
             print(output)
 
-    async def request_model(self, contents: List[Content]):
+    async def request_model(self, contents: List[types.Content]):
         try:
-            model_response = await self.model.generate_content_async(
-                contents,
-                generation_config=GenerationConfig(temperature=0),
+            config = types.GenerateContentConfig(
+                temperature=0,
+                tools=self.tools,
+            )
+            model_response = await asyncio.to_thread(
+                self.genai_client.models.generate_content,
+                model=self.model_name,
+                contents=contents,
+                config=config,
             )
         except Exception as err:
             raise HTTPException(status_code=500, detail=f"Error invoking agent: {err}")

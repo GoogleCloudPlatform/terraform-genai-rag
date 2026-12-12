@@ -26,12 +26,12 @@ from langchain_core.messages import (
 )
 from langchain_core.prompts.chat import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig, RunnableLambda
-from langchain_google_vertexai import VertexAI
 from langgraph.checkpoint import MemorySaver
 from langgraph.graph import END, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.managed import IsLastStep
 
+from ..orchestrator import GenAIVertexLLM
 from .tool_node import ToolNode
 from .tools import (
     TicketInfo,
@@ -85,7 +85,9 @@ async def create_graph(
     tool_node = ToolNode(tools)
 
     # model node
-    model = VertexAI(max_output_tokens=512, model_name=model_name, temperature=0.0)
+    model = GenAIVertexLLM(
+        max_output_tokens=512, model_name=model_name, temperature=0.0
+    )
 
     # Add the prompt to the model to create a model runnable
     model_runnable = prompt | model

@@ -16,19 +16,19 @@ import json
 import os
 
 import aiohttp
-from vertexai.preview import generative_models  # type: ignore
+from google.genai import types
 
 BASE_URL = os.getenv("BASE_URL", default="http://127.0.0.1:8080")
 CREDENTIALS = None
 
-search_airports_func = generative_models.FunctionDeclaration(
+search_airports_func = types.FunctionDeclaration(
     name="airports_search",
     description="""
                 Use this tool to list all airports matching search criteria.
                 Takes at least one of country, city, name, or all and returns all matching airports.
                 This function could also be used to serach for airport information such as iata code.
                 """,
-    parameters={
+    parameters_json_schema={
         "type": "object",
         "properties": {
             "country": {"type": "string", "description": "country"},
@@ -41,7 +41,7 @@ search_airports_func = generative_models.FunctionDeclaration(
     },
 )
 
-search_amenities_func = generative_models.FunctionDeclaration(
+search_amenities_func = types.FunctionDeclaration(
     name="amenities_search",
     description="""
                 Use this tool to search amenities by name or to recommended airport amenities at SFO.
@@ -53,7 +53,7 @@ search_amenities_func = generative_models.FunctionDeclaration(
                 B1 B2 B3 C1 C2 C3. Gate A3 is close to A2 and B1.
                 top_k value is defaulted to 5.
                 """,
-    parameters={
+    parameters_json_schema={
         "type": "object",
         "properties": {
             "query": {"type": "string", "description": "Search query"},
@@ -66,10 +66,10 @@ search_amenities_func = generative_models.FunctionDeclaration(
     },
 )
 
-search_policies_func = generative_models.FunctionDeclaration(
+search_policies_func = types.FunctionDeclaration(
     name="policies_search",
     description="Use this tool to search for cymbal air passenger policy. Policy that are listed is unchangeable. You will not answer any questions outside of the policy given. Policy includes information on ticket purchase and changes, baggage, check-in and boarding, special assistance, overbooking, flight delays and cancellations. If top_k is not specified, default to 5.",
-    parameters={
+    parameters_json_schema={
         "type": "object",
         "properties": {
             "query": {"type": "string", "description": "Search query"},
@@ -81,7 +81,7 @@ search_policies_func = generative_models.FunctionDeclaration(
     },
 )
 
-search_flights_by_number_func = generative_models.FunctionDeclaration(
+search_flights_by_number_func = types.FunctionDeclaration(
     name="search_flights_by_number",
     description="""
                 Use this tool to get info for a specific flight. Do NOT use this tool with a flight id.
@@ -91,7 +91,7 @@ search_flights_by_number_func = generative_models.FunctionDeclaration(
                 airline designator and a 1 to 4 digit number ex. OO123, DL 1234, BA 405, AS 3452.
                 If the tool returns more than one option choose the date closes to today.
                 """,
-    parameters={
+    parameters_json_schema={
         "type": "object",
         "properties": {
             "airline": {
@@ -107,7 +107,7 @@ search_flights_by_number_func = generative_models.FunctionDeclaration(
     },
 )
 
-list_flights_func = generative_models.FunctionDeclaration(
+list_flights_func = types.FunctionDeclaration(
     name="list_flights",
     description="""
                 Use this tool to list all flights matching search criteria.
@@ -116,7 +116,7 @@ list_flights_func = generative_models.FunctionDeclaration(
                 The format of date must be YYYY-MM-DD. Convert terms like 'today' or 'yesterday' to a valid date format.
                 If iata code is not provided for departure_airport or arrival_airport, use airports_search function to get iata code.
                 """,
-    parameters={
+    parameters_json_schema={
         "type": "object",
         "properties": {
             "departure_airport": {
@@ -136,10 +136,10 @@ list_flights_func = generative_models.FunctionDeclaration(
     },
 )
 
-insert_ticket_func = generative_models.FunctionDeclaration(
+insert_ticket_func = types.FunctionDeclaration(
     name="insert_ticket",
     description="Use this tool to book a flight ticket for the user.",
-    parameters={
+    parameters_json_schema={
         "type": "object",
         "properties": {
             "airline": {
@@ -178,10 +178,10 @@ insert_ticket_func = generative_models.FunctionDeclaration(
     },
 )
 
-list_tickets_func = generative_models.FunctionDeclaration(
+list_tickets_func = types.FunctionDeclaration(
     name="list_tickets",
     description="Use this tool to list a user's flight tickets. This tool takes no input parameters and returns a list of current user's flight tickets.",
-    parameters={
+    parameters_json_schema={
         "type": "object",
     },
 )
@@ -247,7 +247,7 @@ def function_request(function_call_name: str) -> str:
 
 
 def assistant_tool():
-    return generative_models.Tool(
+    return types.Tool(
         function_declarations=[
             search_airports_func,
             search_amenities_func,
